@@ -2,18 +2,22 @@
   "name": "research-assistant-server-js",
   "version": "0.1.0",
   "private": true,
-  "description": "Bookstore research agent — starter shell (placeholder API only)",
+  "description": "Bookstore research agent (Node.js + Genkit)",
   "type": "module",
   "main": "dist/index.js",
   "scripts": {
     "start": "tsx src/index.ts",
     "build": "tsc -p .",
-    "typecheck": "tsc -p . --noEmit"
+    "typecheck": "tsc -p . --noEmit",
+    "test": "node --import tsx --test test/*.test.ts"
   },
   "dependencies": {
+    "@genkit-ai/google-genai": "^1.44.0",
+    "better-sqlite3": "^12.8.0",
     "genkit": "^1.44.0"
   },
   "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^22.15.3",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3"

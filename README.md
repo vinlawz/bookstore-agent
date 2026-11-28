@@ -1,7 +1,8 @@
 # Bookstore Agent — Build Your First AI Agent with Genkit
 
-> **This `starter` branch** (typical **fork** clone) is the **codelab starting point**: Flutter + Dart server skeleton + **Node.js skeleton** under `other_languages/nodejs_server/` with placeholder APIs.  
-> **Full solution** (completed Dart + Node agents, server tests): [`developerjamiu/bookstore-agent`](https://github.com/developerjamiu/bookstore-agent) branch **`main`**.
+> This fork includes the working Node.js agent and Flutter client. The Dart
+> server remains the codelab starter. The Node implementation follows the
+> reference solution in [`developerjamiu/bookstore-agent`](https://github.com/developerjamiu/bookstore-agent).
 
 A hands-on codelab project where you build a **real AI agent** — an LLM that
 autonomously explores a database using tools it chooses, writes SQL queries,
@@ -15,7 +16,7 @@ rather than a chatbot.
 
 ```
 ┌──────────────┐    POST /api/research     ┌──────────────────────┐
-│  Flutter UI  │ ────────────────────────►  │  Relic Server :8080  │
+│  Flutter UI  │ ────────────────────────►  │  Node Server :8080   │
 │              │                           │                      │
 │  - question  │    { answer, sources,     │  ┌────────────────┐  │
 │  - answer    │ ◄── confidence,           │  │ ResearchAgent  │  │
@@ -44,7 +45,7 @@ Every tool call is a **decision the model made** — visible in the UI's
 | ------------ | ----------------------------------------------------------- |
 | AI Framework | [Genkit for Dart](https://github.com/genkit-ai/genkit-dart) **or** [Genkit JS](https://genkit.dev/docs/js/get-started/) (Node track) |
 | LLM          | Google Gemini — set `GOOGLE_API_KEY` or `GEMINI_API_KEY`    |
-| Server       | **Dart:** [Relic](https://docs.dartrelic.dev/) (`packages/dart_server`) **·** **Node:** `other_languages/nodejs_server` |
+| Server       | **Node:** `other_languages/nodejs_server` (working agent) · **Dart:** `packages/dart_server` (starter) |
 | Database     | SQLite file `packages/dart_server/data/bookstore.db` (Dart track & Node final wiring) |
 | Client       | Flutter (Material 3) — `POST /api/research` on port **8080** |
 
@@ -106,7 +107,7 @@ bookstore-agent/
             ├── middleware/
             │   └── cors.ts              # CORS headers + OPTIONS preflight
             ├── routes/
-            │   └── research.ts          # Validates JSON body; returns placeholder result
+            │   └── research.ts          # Validates requests and runs the agent
             └── utils/
                 └── requestHelpers.ts    # jsonResponse, errorResponse, handleGenkitError (for later)
 ```
@@ -116,13 +117,13 @@ bookstore-agent/
 | Branch    | Purpose                                                                                       |
 | --------- | --------------------------------------------------------------------------------------------- |
 | `main`    | **Upstream repo only** — complete Dart + Node + Flutter + docs                                |
-| `starter` | **This branch** — placeholders + skeletons; you implement the agent via the codelabs        |
+| `starter` | Original codelab starter; the Node agent is implemented in this branch                       |
 
 ## Prerequisites
 
 - **Flutter SDK** with Dart 3.12 or later (`flutter --version`)
 - **iOS Simulator or Android emulator** (Xcode or Android Studio), to run the Flutter app
-- **Node.js** >= 20 — for `other_languages/nodejs_server` only
+- **Node.js** 20, 22 or 24 — for `other_languages/nodejs_server`
 - **Google AI API key** — [aistudio.google.com/apikey](https://aistudio.google.com/apikey) (`GOOGLE_API_KEY` / `GEMINI_API_KEY`; never commit keys)
 - **SQLite Viewer** (optional) — [VS Code extension](https://marketplace.visualstudio.com/items?itemName=qwtel.sqlite-viewer)
 
@@ -131,7 +132,7 @@ bookstore-agent/
 ### 1. Clone and install dependencies
 
 ```sh
-git clone https://github.com/developerjamiu/bookstore-agent.git
+git clone https://github.com/vinlawz/bookstore-agent.git
 cd bookstore-agent
 flutter pub get
 ```
@@ -170,11 +171,18 @@ On **`starter`**, the Dart server package does not yet include the full agent te
 dart run packages/dart_server/bin/server.dart
 ```
 
-**Node — placeholder response (no API key required for the shell):**
+**Node — working agent:** set your Gemini API key in your environment, then
+install dependencies and start the server:
 
 ```sh
-cd other_languages/nodejs_server && npm install && npm start
+export GOOGLE_API_KEY=your-key-here
+cd other_languages/nodejs_server
+npm ci
+npm start
 ```
+
+Never commit your API key. Run `npm test` and `npm run typecheck` in the
+Node server directory to check the implementation without an API key.
 
 The server listens on port 8080 because the Flutter client calls
 `http://localhost:8080` (`http://10.0.2.2:8080` on the Android emulator). To
@@ -182,7 +190,7 @@ listen on another port, set `PORT` (the Node server reads it too), for example
 `PORT=8081 dart run packages/dart_server/bin/server.dart`. The client still
 calls 8080, so use another port only for curl testing.
 
-**Full agent + tests** — clone upstream **`main`**: [bookstore-agent](https://github.com/developerjamiu/bookstore-agent).
+For the completed Dart implementation, see upstream **`main`**: [bookstore-agent](https://github.com/developerjamiu/bookstore-agent).
 
 ### 4b. Dart server with API key (after you complete the Dart codelab)
 
@@ -260,7 +268,7 @@ for Gemini 3 and later models. It was checked live with
 the answer gets low confidence, and if it hits the turn limit, the agent says
 it couldn't finish.
 
-## What the Starter Branch Contains
+## What the Dart Starter Contains
 
 ### Pre-built (you don't modify these)
 
@@ -268,13 +276,13 @@ it couldn't finish.
   loading states, error handling, and "New question" reset
 - **Dart server scaffolding** — `packages/dart_server`: `bin/server.dart`, CORS,
   `request_helpers.dart`, placeholder `POST /api/research`
-- **Node server scaffolding** — `other_languages/nodejs_server`: HTTP server, CORS,
-  placeholder `POST /api/research` (see **Repository Structure**). No SQLite or Genkit flows yet.
+- **Node agent** — `other_languages/nodejs_server`: Genkit tools, SQLite,
+  HTTP server, CORS, and `POST /api/research`.
 - **SQLite database** — `packages/dart_server/data/bookstore.db` pre-seeded with all 9 tables
 - **Pubspec files** — all dependencies already configured
 - **Client tests** — unit, widget, and integration tests (all passing)
 
-### What you build from scratch
+### What you build from scratch for the Dart track
 
 | What                                                                                                                            | Why                                                                           |
 | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
@@ -287,7 +295,7 @@ it couldn't finish.
 | **Agent tests** — `research_agent_test.dart`                                                                                    | Test the agent using `ai.defineModel()` with fake responses                   |
 | **Tool tests** — `list_tables_test.dart`, `describe_table_test.dart`, `run_query_test.dart`                                     | Test each tool's logic method against a real in-memory database               |
 
-### The codelab experience
+### The Dart codelab experience
 
 1. **Before the codelab** — start the server, open the app, ask a question →
    you get placeholder data ("This is a placeholder response...")

@@ -1,6 +1,12 @@
+import { GenkitError } from 'genkit';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
-import { errorResponse, jsonResponse } from '../utils/requestHelpers.js';
+import type { ResearchResult } from '../schemas/researchResult.js';
+import {
+  errorResponse,
+  handleGenkitError,
+  jsonResponse,
+} from '../utils/requestHelpers.js';
 
 async function readBody(req: IncomingMessage): Promise<string> {
   const chunks: Buffer[] = [];
@@ -10,10 +16,10 @@ async function readBody(req: IncomingMessage): Promise<string> {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-/** Placeholder handler — two arguments only (`req`, `res`). Wire the agent later. */
 export async function handleResearchPost(
   req: IncomingMessage,
   res: ServerResponse,
+  researchFlow: (question: string) => Promise<ResearchResult>,
 ): Promise<void> {
   let body: unknown;
   try {
@@ -39,11 +45,15 @@ export async function handleResearchPost(
     return;
   }
 
-  jsonResponse(res, {
-    answer:
-      'This is a placeholder. Complete the codelab to power this with a real AI agent that explores the bookstore database!',
-    sources: [],
-    confidence: 'low',
-    toolCalls: [],
-  });
+  try {
+    const result = await researchFlow(question);
+    jsonResponse(res, result);
+  } catch (e) {
+    if (e instanceof GenkitError) {
+      handleGenkitError(res, e);
+      return;
+    }
+    console.error('Unexpected error:', e);
+    errorResponse(res, 500, 'Agent failed. Check server logs for details.');
+  }
 }
